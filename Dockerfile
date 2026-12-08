@@ -27,7 +27,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # 3. Python reverse engineering, symbolic execution, SMT & malware analysis suite
-RUN pip3 install --no-cache-dir \
+RUN pip3 install --no-cache-dir --ignore-installed \
     pwntools \
     angr \
     z3-solver \
