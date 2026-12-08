@@ -3,6 +3,7 @@ FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive \
     PIP_BREAK_SYSTEM_PACKAGES=1 \
     GHIDRA_INSTALL_DIR=/opt/ghidra \
+    PWNDBG_NO_AUTOUPDATE=1 \
     PATH="/opt/ghidra/support:/opt/jadx/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 # 1. Base system, init (for Firecracker boot), languages & build tools
@@ -56,9 +57,16 @@ RUN pip3 install --no-cache-dir --ignore-installed \
 RUN gem install --no-document one_gadget seccomp-tools zsteg
 
 # 5. radare2 (latest from source)
+# sys/install.sh defaults to the `symstall` target, which installs symlinks
+# pointing back into the build tree (/tmp/radare2). Once the source is deleted
+# those links are dangling and r2 is gone. --install copies real files instead;
+# verify r2 both before and after removing the source tree.
 RUN git clone --depth 1 https://github.com/radareorg/radare2 /tmp/radare2 && \
-    /tmp/radare2/sys/install.sh && \
-    rm -rf /tmp/radare2
+    /tmp/radare2/sys/install.sh --install --without-pull && \
+    ldconfig && \
+    r2 -v && \
+    rm -rf /tmp/radare2 && \
+    r2 -v
 
 # 6. Rizin (latest release)
 RUN RIZIN_URL=$(curl -fsSL https://api.github.com/repos/rizinorg/rizin/releases/latest \
@@ -95,11 +103,15 @@ RUN git clone --depth 1 https://github.com/zrax/pycdc /tmp/pycdc && \
     rm -rf /tmp/pycdc
 
 # 10. GDB plugins: pwndbg, GEF & PEDA with instant launchers + switcher
+# Pwndbg checks the hash of uv.lock on startup and tries `uv sync` when it does
+# not match. This image is offline, so persist the hash and also set
+# PWNDBG_NO_AUTOUPDATE=1 in the launcher and /etc/environment.
 RUN git clone --depth 1 https://github.com/pwndbg/pwndbg /opt/pwndbg && \
     cd /opt/pwndbg && ./setup.sh && \
+    sha256sum uv.lock | awk '{print $1}' > .venv/uv.lock.hash && \
     curl -fsSL https://gef.blah.cat/py -o /opt/gef.py && \
     git clone --depth 1 https://github.com/longld/peda.git /opt/peda && \
-    printf '#!/bin/sh\nexec gdb -q -x /opt/pwndbg/gdbinit.py "$@"\n' > /usr/local/bin/gdb-pwndbg && \
+    printf '#!/bin/sh\nPWNDBG_NO_AUTOUPDATE=1 exec gdb -q -x /opt/pwndbg/gdbinit.py "$@"\n' > /usr/local/bin/gdb-pwndbg && \
     printf '#!/bin/sh\nexec gdb -q -x /opt/gef.py "$@"\n' > /usr/local/bin/gdb-gef && \
     printf '#!/bin/sh\nexec gdb -q -x /opt/peda/peda.py "$@"\n' > /usr/local/bin/gdb-peda && \
     printf '#!/bin/sh\ncase "$1" in\n  pwndbg) echo "source /opt/pwndbg/gdbinit.py" > /root/.gdbinit ;;\n  gef) echo "source /opt/gef.py" > /root/.gdbinit ;;\n  peda) echo "source /opt/peda/peda.py" > /root/.gdbinit ;;\n  none) rm -f /root/.gdbinit ;;\n  *) echo "Usage: gdb-switch {pwndbg|gef|peda|none}" >&2; exit 1 ;;\nesac\n' > /usr/local/bin/gdb-switch && \
@@ -116,7 +128,8 @@ RUN mkdir -p \
 RUN printf '%s\n' \
     'PATH="/opt/ghidra/support:/opt/jadx/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"' \
     'GHIDRA_INSTALL_DIR=/opt/ghidra' \
-    'PIP_BREAK_SYSTEM_PACKAGES=1' > /etc/environment
+    'PIP_BREAK_SYSTEM_PACKAGES=1' \
+    'PWNDBG_NO_AUTOUPDATE=1' > /etc/environment
 
 # 13. Root-only setup (no sudo) + clean machine-id for Firecracker
 RUN passwd -d root \
