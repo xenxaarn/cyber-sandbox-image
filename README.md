@@ -5,7 +5,7 @@ Ubuntu 24.04 (`x86_64`) Firecracker `ext4` rootfs image purpose-built for AI-dri
 ## Included Stack
 
 - **System & Compilers:** Ubuntu 24.04 (`x86_64`), `systemd`, root-only (`24G` sparse `ext4` image), Python 3.12, `gcc`/`g++` (with multilib), `clang`, `llvm`, `nasm`, `yasm`, `cmake`, OpenJDK 21 JRE (headless), Ruby, Perl, `ripgrep`, `fd-find`, `tmux`, `neovim`
-- **Decompilers & Static Analysis:** Ghidra (`analyzeHeadless` + `pyghidra`), `radare2` (`r2pipe`), `rizin` (`rzpipe`), `jadx` (CLI), `apktool`, `pycdc`/`pycdas`, `wabt` (`wasm2wat`, `wasm-decompile`), `flare-capa`, `flare-floss`, `yara`
+- **Decompilers & Static Analysis:** Ghidra (`analyzeHeadless` + `pyghidra`), `radare2` (`r2pipe`), `jadx` (CLI), `apktool`, `pycdc`/`pycdas`, `wabt` (`wasm2wat`, `wasm-decompile`), `flare-capa`, `flare-floss`, `yara`
 - **Debuggers & Dynamic Instrumentation:** `gdb`, `gdb-multiarch`, `pwndbg`, `GEF`, `PEDA` (with `gdb-pwndbg`, `gdb-gef`, `gdb-peda`, and `gdb-switch`), `lldb`, `valgrind`, `frida-tools`, `strace`, `ltrace`
 - **Multi-Arch Emulation:** `qemu-user`, `qemu-user-static`, `binutils-multiarch`
 - **Symbolic Execution, Solving & Pwn:** `angr`, `z3-solver`, `pwntools`, `capstone`, `keystone-engine`, `unicorn`, `qiling`, `ropper`, `ROPgadget`, `one_gadget`, `seccomp-tools`, `binary-refinery`, `lief`, `pefile`, `pyelftools`, `pycryptodome`

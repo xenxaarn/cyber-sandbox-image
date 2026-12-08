@@ -39,7 +39,6 @@ RUN pip3 install --no-cache-dir --ignore-installed \
     ropper \
     ROPgadget \
     r2pipe \
-    rzpipe \
     pefile \
     pyelftools \
     lief \
@@ -68,14 +67,9 @@ RUN git clone --depth 1 https://github.com/radareorg/radare2 /tmp/radare2 && \
     rm -rf /tmp/radare2 && \
     r2 -v
 
-# 6. Rizin (latest release)
-RUN RIZIN_URL=$(curl -fsSL https://api.github.com/repos/rizinorg/rizin/releases/latest \
-    | jq -r '.assets[] | select(.name | test("linux-x86_64\\.tar\\.xz$")) | .browser_download_url' | head -n1) && \
-    if [ -n "$RIZIN_URL" ]; then \
-      curl -fsSL "$RIZIN_URL" -o /tmp/rizin.tar.xz && \
-      tar -xf /tmp/rizin.tar.xz -C /usr/local --strip-components=1 && \
-      rm -f /tmp/rizin.tar.xz; \
-    fi
+# 6. Rizin is intentionally not bundled: upstream only publishes a 625 MB
+#    static x86_64 tarball (there is no Ubuntu 24.04 package). radare2 above
+#    covers the same disassembly/decompilation workflow.
 
 # 7. Ghidra (headless analyzer via analyzeHeadless + PyGhidra)
 RUN GHIDRA_URL=$(curl -fsSL https://api.github.com/repos/NationalSecurityAgency/ghidra/releases/latest \
