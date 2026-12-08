@@ -1,0 +1,39 @@
+name: Build cyber-sandbox-image
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache
+          docker system prune -af
+
+      - name: Build rootfs.ext4
+        run: |
+          chmod +x build-rootfs.sh
+          sudo ./build-rootfs.sh
+
+      - name: Compress and split into <2 GiB chunks for GitHub Release
+        run: |
+          sudo apt-get update && sudo apt-get install -y zstd
+          tar -Scf - rootfs.ext4 | zstd -T0 -6 -o rootfs.ext4.tar.zst
+          split -b 1900M rootfs.ext4.tar.zst rootfs.ext4.tar.zst.part-
+          ls -lh rootfs.ext4.tar.zst.part-*
+
+      - name: Publish to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="rootfs-$(date -u +%Y%m%d-%H%M)"
+          gh release create "$TAG" rootfs.ext4.tar.zst.part-* \
+            --title "cyber-sandbox-image ($TAG)" \
+            --notes "Download and assemble with: \`./download-rootfs.sh\` (or \`cat rootfs.ext4.tar.zst.part-* | tar --sparse -I zstd -xf -\`)"
